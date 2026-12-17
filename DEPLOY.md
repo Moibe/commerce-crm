@@ -1,4 +1,4 @@
-# DEPLOY — commerce-crm → `targetvox.com` (Droplet gradioFish)
+# DEPLOY — commerce-crm → `targetvox.com` (Droplet moibe-nyc3)
 
 Despliegue de commerce-crm (SvelteKit + `adapter-node`) como **cara principal del apex
 `targetvox.com`**, corriendo en `127.0.0.1:3100` bajo **pm2**, detrás de **nginx** + **Certbot**.
@@ -6,12 +6,12 @@ Despliegue de commerce-crm (SvelteKit + `adapter-node`) como **cara principal de
 ## Contexto
 
 - **App**: SvelteKit (Svelte 5) + `@sveltejs/adapter-node`. Repo: `git@github.com:Moibe/commerce-crm.git` (rama `main`, privado).
-- **Droplet**: `gradioFish` — IP `165.22.53.200`, Ubuntu, user `root`. Node/npm/pm2 bajo **nvm**. nginx enruta; sus configs viven en el repo hermano **`nx-routes`** (auto-deploy por GitHub Action al pushear).
+- **Droplet**: `moibe-nyc3` — IP `129.212.154.247`, Ubuntu, user `root`. Node/npm/pm2 bajo **nvm**. nginx enruta; sus configs viven en el repo hermano **`nx-routes`** (auto-deploy por GitHub Action al pushear).
 - **Objetivo**: commerce-crm es el **apex** de `targetvox.com` (antes una landing estática "Splashmix"). El subdominio **`app.targetvox.com` (dev de Splashmix) NO se toca** — es otro server block.
 
 ## Estado del DNS/SSL — YA HECHO ✅
 
-- `targetvox.com` + `www` ya están en DigitalOcean (nameservers de DO) y sus registros **A ya apuntan a `165.22.53.200`**. No hay que tocar DNS.
+- `targetvox.com` + `www` ya están en DigitalOcean (nameservers de DO) y sus registros **A ya apuntan a `129.212.154.247`**. No hay que tocar DNS.
 - El certificado `/etc/letsencrypt/live/targetvox.com/` ya existe (cubre apex + www + api). **No hay que emitir cert nuevo.**
 
 ---
@@ -29,7 +29,7 @@ Son los **mismos** que usa el repo `quiniela`:
 | Secret | Valor |
 |--------|-------|
 | `SSH_PRIVATE_KEY` | La llave privada autorizada como `root` en el droplet (la del CI; en el droplet: `cat /root/.ssh/id_rsa`). |
-| `SSH_HOST` | `165.22.53.200` |
+| `SSH_HOST` | `129.212.154.247` |
 | `SSH_USER` | `root` |
 
 Sin estos secrets el Action falla en el paso de SSH.
@@ -59,7 +59,7 @@ blanco por ahora) y `/acceso` (login/logout).
 Requisitos en el droplet para el admin:
 1. **`.env`** en `~/code/commerce-crm/.env` con `ADMIN_PASSWORD=<fuerte>` (el Action hace `source`).
 2. **Cert SSL** del subdominio: `sudo certbot certonly --nginx -d admin.targetvox.com`.
-3. **DNS**: A record `admin.targetvox.com` → 165.22.53.200 (creado en DO vía doctl).
+3. **DNS**: A record `admin.targetvox.com` → 129.212.154.247 (creado en DO vía doctl).
 4. **nginx**: bloque `admin.targetvox.com` en `nx-routes/targetvox.com` (push tras tener el cert).
 
 ## Verificación final
@@ -83,7 +83,7 @@ Solo haz `git push` a `main` de commerce-crm — el Action redespliega solo.
 Requiere SSH al droplet con la llave correcta cargada en el agente (`ssh-add`).
 
 ```bash
-ssh root@165.22.53.200 'export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use node \
+ssh root@129.212.154.247 'export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use node \
   && cd ~/code && git clone git@github.com:Moibe/commerce-crm.git commerce-crm && cd commerce-crm \
   && npm ci && npm run build \
   && PORT=3100 HOST=127.0.0.1 ORIGIN=https://targetvox.com pm2 start build/index.js --name commerce-crm --update-env \
